@@ -1,0 +1,342 @@
+# Stream District / QBR RedM txAdmin Recipe
+# Upload this file to a GitHub repo/Gist as raw, then use the raw URL in txAdmin > Custom Recipe.
+
+$engine: 3
+$onesync: on
+name: QBR RedM Base
+version: 1.0.0
+author: UP1 / Jalen
+description: RedM QBR/QBCore-style framework recipe with QBR core resources, oxmysql, default CFX resources, and RedM server.cfg.
+
+tasks:
+  # ---------------------------------------------------------------------------
+  # Base files from the original qbcore-redm-framework recipe repo
+  # Used for qbrcore.sql and myLogo.png.
+  # ---------------------------------------------------------------------------
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/txAdminRecipe
+    ref: main
+    dest: ./tmp/qbrbase
+
+  - action: copy_path
+    src: ./tmp/qbrbase/myLogo.png
+    dest: ./myLogo.png
+    overwrite: true
+
+  # ---------------------------------------------------------------------------
+  # Generate RedM server.cfg
+  # txAdmin context variables are replaced after writing.
+  # ---------------------------------------------------------------------------
+  - action: write_file
+    file: ./server.cfg
+    data: |
+      # =============================================================
+      # QBR RedM Server CFG
+      # Built with {{recipeName}} by {{recipeAuthor}}
+      # =============================================================
+
+      # Network
+      {{serverEndpoints}}
+      sv_maxclients {{maxClients}}
+
+      # License / Identity
+      sv_licenseKey "{{svLicense}}"
+      sv_hostname "{{serverName}} | RedM Roleplay"
+      sets sv_projectName "{{serverName}}"
+      sets sv_projectDesc "{{recipeDescription}}"
+      sets locale "en-US"
+      sets tags "redm, roleplay, qbr, qbcore, western"
+
+      # RedM
+      set gamename rdr3
+      set sv_enforceGameBuild 1491
+      set steam_webApiKey "none"
+
+      # Database
+      set mysql_connection_string "{{dbConnectionString}}"
+
+      # Branding
+      load_server_icon myLogo.png
+      # sets banner_detail "https://your-banner-url-here.png"
+      # sets banner_connecting "https://your-banner-url-here.png"
+
+      # QBR Locale
+      setr qbr_locale "en"
+
+      # Default CFX / RedM Resources
+      ensure mapmanager
+      ensure chat
+      ensure spawnmanager
+      ensure sessionmanager-rdr3
+      ensure basic-gamemode
+      ensure hardcap
+
+      # Database
+      ensure oxmysql
+
+      # Standalone Dependencies
+      ensure connectqueue
+      ensure progressbar
+      ensure safecracker
+      ensure PolyZone
+      ensure pma-voice
+      ensure menuv
+      ensure mediccamp
+
+      # QBR Core / Framework Resources
+      ensure qbr-core
+      ensure qbr-adminmenu
+      ensure qbr-ambulancejob
+      ensure qbr-banking
+      ensure qbr-clothing
+      ensure qbr-doorlock
+      ensure qbr-hud
+      ensure qbr-input
+      ensure qbr-interiors
+      ensure qbr-inventory
+      ensure qbr-lockpick
+      ensure qbr-management
+      ensure qbr-menu
+      ensure qbr-multicharacter
+      ensure qbr-policejob
+      ensure qbr-scoreboard
+      ensure qbr-shops
+      ensure qbr-smallresources
+      ensure qbr-target
+      ensure qbr-spawn
+      ensure qbr-stable
+      ensure qbr-weapons
+      ensure qbr-mining
+      ensure qbr-moonshine
+      ensure qbr-farming
+      ensure qbr-contraband
+      ensure qbr-hunting
+      ensure qbr-weathersync
+
+      # Optional folder ensures if you add custom resources later:
+      # ensure [streamdistrict]
+      # ensure [up1]
+      # ensure [MLOS]
+
+      # Permissions
+      add_ace resource.qbr-core command allow
+      add_ace qbcore.god command allow
+      add_ace qbcore.god whitelisted allow
+      add_principal qbcore.admin qbcore.mod
+      {{addPrincipalsMaster}}
+
+  - action: replace_string
+    mode: all_vars
+    file: ./server.cfg
+
+  # ---------------------------------------------------------------------------
+  # Database setup
+  # ---------------------------------------------------------------------------
+  - action: connect_database
+
+  - action: query_database
+    file: ./tmp/qbrbase/qbrcore.sql
+
+  # ---------------------------------------------------------------------------
+  # CFX default resources
+  # ---------------------------------------------------------------------------
+  - action: download_github
+    src: https://github.com/citizenfx/cfx-server-data
+    ref: master
+    subpath: resources
+    dest: ./resources/[cfx-default]
+
+  # ---------------------------------------------------------------------------
+  # Standalone resources
+  # ---------------------------------------------------------------------------
+  - action: download_file
+    path: ./tmp/files/oxmysql.zip
+    url: https://github.com/overextended/oxmysql/releases/latest/download/oxmysql.zip
+
+  - action: unzip
+    dest: ./resources/[standalone]
+    src: ./tmp/files/oxmysql.zip
+
+  - action: download_github
+    src: https://github.com/qbcore-framework/connectqueue
+    ref: master
+    dest: ./resources/[standalone]/connectqueue
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/progressbar
+    ref: main
+    dest: ./resources/[standalone]/progressbar
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/safecracker
+    ref: main
+    dest: ./resources/[standalone]/safecracker
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/PolyZone
+    ref: master
+    dest: ./resources/[standalone]/PolyZone
+
+  - action: download_github
+    src: https://github.com/AvarianKnight/pma-voice
+    ref: main
+    dest: ./resources/[standalone]/pma-voice
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/menuv
+    ref: master
+    dest: ./resources/[standalone]/menuv
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/mediccamp
+    ref: main
+    dest: ./resources/[standalone]/mediccamp
+
+  # ---------------------------------------------------------------------------
+  # QBR resources
+  # ---------------------------------------------------------------------------
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-adminmenu
+    ref: main
+    dest: ./resources/[qbr]/qbr-adminmenu
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-ambulancejob
+    ref: main
+    dest: ./resources/[qbr]/qbr-ambulancejob
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-banking
+    ref: main
+    dest: ./resources/[qbr]/qbr-banking
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-clothing
+    ref: main
+    dest: ./resources/[qbr]/qbr-clothing
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-core
+    ref: main
+    dest: ./resources/[qbr]/qbr-core
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-doorlock
+    ref: main
+    dest: ./resources/[qbr]/qbr-doorlock
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-hud
+    ref: main
+    dest: ./resources/[qbr]/qbr-hud
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-input
+    ref: main
+    dest: ./resources/[qbr]/qbr-input
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-interiors
+    ref: main
+    dest: ./resources/[qbr]/qbr-interiors
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-inventory
+    ref: main
+    dest: ./resources/[qbr]/qbr-inventory
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-lockpick
+    ref: main
+    dest: ./resources/[qbr]/qbr-lockpick
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-management
+    ref: main
+    dest: ./resources/[qbr]/qbr-management
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-menu
+    ref: main
+    dest: ./resources/[qbr]/qbr-menu
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-multicharacter
+    ref: main
+    dest: ./resources/[qbr]/qbr-multicharacter
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-policejob
+    ref: main
+    dest: ./resources/[qbr]/qbr-policejob
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-scoreboard
+    ref: main
+    dest: ./resources/[qbr]/qbr-scoreboard
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-shops
+    ref: main
+    dest: ./resources/[qbr]/qbr-shops
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-smallresources
+    ref: main
+    dest: ./resources/[qbr]/qbr-smallresources
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-target
+    ref: main
+    dest: ./resources/[qbr]/qbr-target
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-spawn
+    ref: main
+    dest: ./resources/[qbr]/qbr-spawn
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-stable
+    ref: main
+    dest: ./resources/[qbr]/qbr-stable
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-weapons
+    ref: main
+    dest: ./resources/[qbr]/qbr-weapons
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-mining
+    ref: main
+    dest: ./resources/[qbr]/qbr-mining
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-moonshine
+    ref: main
+    dest: ./resources/[qbr]/qbr-moonshine
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-farming
+    ref: main
+    dest: ./resources/[qbr]/qbr-farming
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-contraband
+    ref: main
+    dest: ./resources/[qbr]/qbr-contraband
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-hunting
+    ref: main
+    dest: ./resources/[qbr]/qbr-hunting
+
+  - action: download_github
+    src: https://github.com/qbcore-redm-framework/qbr-weathersync
+    ref: main
+    dest: ./resources/[qbr]/qbr-weathersync
+
+  # ---------------------------------------------------------------------------
+  # Clean up temporary deployment files
+  # ---------------------------------------------------------------------------
+  - action: remove_path
+    path: ./tmp
